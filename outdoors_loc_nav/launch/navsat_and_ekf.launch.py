@@ -1,7 +1,7 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
-from launch_ros.actions import Node
+from launch_ros.actions import LifecycleNode, Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 from pathlib import Path
@@ -87,9 +87,11 @@ def generate_launch_description():
         # Note: the other EKF node (ekf_filter_node_local) must be run by the main robot package
         #       to fuse wheel odometry + IMU for local movement.
         # -------------------------------
-        Node(
+        # robot_localization 4.x requires lifecycle configuration/activation.
+        LifecycleNode(
             package='robot_localization',
             executable='ekf_node',
+            autostart=True,
             name='ekf_filter_node_navsat',
             namespace=PathJoinSubstitution(['/', namespace]),
             output='screen',
