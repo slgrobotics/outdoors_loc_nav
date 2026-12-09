@@ -31,6 +31,7 @@ def generate_launch_description():
     namespace = LaunchConfiguration('namespace', default='')
     use_sim_time = LaunchConfiguration('use_sim_time', default='false')
     global_ekf_publish_tf = LaunchConfiguration('global_ekf_publish_tf')
+    navsat_ekf_params_file = LaunchConfiguration('navsat_ekf_params_file')
 
     pkg = FindPackageShare('outdoors_loc_nav').find('outdoors_loc_nav')
     params = Path(pkg) / 'params'
@@ -55,9 +56,16 @@ def generate_launch_description():
             description='Publish global EKF map -> odom TF; disable when Cartographer owns it'
         ),
 
+        DeclareLaunchArgument(
+            'navsat_ekf_params_file',
+            default_value=str(params / 'navsat_transform.yaml'),
+            description='YAML parameter file for navsat_transform_node'
+        ),
+
         LogInfo(msg=[
             '============ [outdoors_loc_nav]  starting navsat + EKF  namespace="', namespace,
-            '"  use_sim_time=', use_sim_time
+            '"  use_sim_time=', use_sim_time,
+            '  navsat_ekf_params_file=', navsat_ekf_params_file,
         ]),
 
         # -------------------------------
@@ -69,7 +77,7 @@ def generate_launch_description():
             name='navsat_transform',
             namespace=PathJoinSubstitution(['/', namespace]),
             output='screen',
-            parameters=[params / 'navsat_transform.yaml',
+            parameters=[navsat_ekf_params_file,
                         {'use_sim_time': use_sim_time}],
             remappings=[
                 ('/tf', 'tf'), ('/tf_static', 'tf_static'),
