@@ -109,7 +109,7 @@ def generate_launch_description():
             launch_arguments={
                 'namespace': namespace,
                 'use_sim_time': use_sim_time,
-                'map': map_yaml_file,
+                'map': '',
             }.items(),
             condition=IfCondition(PythonExpression(["'", localizer, "' == 'slam_toolbox'"]))
         ),

@@ -20,13 +20,13 @@ def generate_launch_description():
         FindPackageShare(package_name), 'params', 'slam_toolbox_params.yaml'
     ])
 
-    slam_launch = PythonLaunchDescriptionSource(
-        PathJoinSubstitution([
-            FindPackageShare('slam_toolbox'),
-            'launch',
-            'online_async_launch.py'
-        ])
+    slam_launch_file = LaunchConfiguration(
+        'slam_launch_file',
+        default=PathJoinSubstitution([
+            FindPackageShare('slam_toolbox'), 'launch', 'online_async_launch.py'
+        ]),
     )
+    slam_launch = PythonLaunchDescriptionSource(slam_launch_file)
 
     return LaunchDescription([
 
