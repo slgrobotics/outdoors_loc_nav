@@ -32,6 +32,7 @@ def generate_launch_description():
     use_sim_time = LaunchConfiguration('use_sim_time', default='false')
     global_ekf_publish_tf = LaunchConfiguration('global_ekf_publish_tf')
     navsat_transform_params_file = LaunchConfiguration('navsat_transform_params_file')
+    ekf_navsat_params_file = LaunchConfiguration('ekf_navsat_params_file')
 
     pkg = FindPackageShare('outdoors_loc_nav').find('outdoors_loc_nav')
     params = Path(pkg) / 'params'
@@ -62,10 +63,17 @@ def generate_launch_description():
             description='YAML parameter file for navsat_transform_node'
         ),
 
+        DeclareLaunchArgument(
+            'ekf_navsat_params_file',
+            default_value=str(params / 'ekf_navsat_params.yaml'),
+            description='YAML parameter file for the global EKF'
+        ),
+
         LogInfo(msg=[
             '============ [outdoors_loc_nav]  starting navsat + EKF  namespace="', namespace,
             '"  use_sim_time=', use_sim_time,
             '  navsat_transform_params_file=', navsat_transform_params_file,
+            '  ekf_navsat_params_file=', ekf_navsat_params_file,
         ]),
 
         # -------------------------------
@@ -103,7 +111,7 @@ def generate_launch_description():
             name='ekf_filter_node_navsat',
             namespace=PathJoinSubstitution(['/', namespace]),
             output='screen',
-            parameters=[params / 'ekf_navsat_params.yaml',
+            parameters=[ekf_navsat_params_file,
                         {'use_sim_time': use_sim_time,
                          'publish_tf': ParameterValue(global_ekf_publish_tf, value_type=bool)}],
             remappings=[

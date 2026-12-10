@@ -42,6 +42,7 @@ def generate_launch_description():
     cartographer_config_dir = LaunchConfiguration('cartographer_config_dir')
     configuration_basename = LaunchConfiguration('configuration_basename')
     navsat_transform_params_file = LaunchConfiguration('navsat_transform_params_file')
+    ekf_navsat_params_file = LaunchConfiguration('ekf_navsat_params_file')
 
     return LaunchDescription([
 
@@ -86,6 +87,12 @@ def generate_launch_description():
             description='YAML parameter file for navsat_transform_node'
         ),
 
+        DeclareLaunchArgument(
+            'ekf_navsat_params_file',
+            default_value=str(Path(pkg) / 'params' / 'ekf_navsat_params.yaml'),
+            description='YAML parameter file for the global EKF'
+        ),
+
         LogInfo(msg=[
             '============ starting OUTDOOR_LOC_NAV  namespace="', namespace,
             '"  use_sim_time=', use_sim_time,
@@ -102,6 +109,7 @@ def generate_launch_description():
                 'namespace': namespace,
                 'use_sim_time': use_sim_time,
                 'navsat_transform_params_file': navsat_transform_params_file,
+                'ekf_navsat_params_file': ekf_navsat_params_file,
                 # Cartographer is the sole map -> odom TF publisher in this mode.
                 'global_ekf_publish_tf': PythonExpression([
                     "'false' if '", localizer, "' == 'cartographer' else 'true'"
