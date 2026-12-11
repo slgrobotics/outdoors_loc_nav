@@ -60,8 +60,12 @@ or, include (see [Dragger's launch file](https://github.com/slgrobotics/articubo
 
 A lidar sends out beams and measures how far they travel before they hit
 something. In an open yard, many beams may reach the end of the lidar's range
-without a hit. A driver can report those readings as positive infinity
-(`.inf`), which means the lidar got no return from that beam.
+without a hit. [ROS REP 117](https://www.ros.org/reps/rep-0117.html) defines
+what three special values mean in a distance reading.
+
+- `.inf` (positive infinity) means the beam had no return within range.
+- `-.inf` (negative infinity) means an object was too close to measure.
+- `NaN` (not a number, shown as `.nan` in YAML) means the reading was invalid.
 
 SLAM Toolbox skips those infinite readings when it builds the map. The cells
 along those beams can stay unknown even where the scan could help mark free
@@ -89,15 +93,17 @@ flowchart LR
     gazebo["Gazebo lidar"] -->|gz_scan| bridge["ROS–Gazebo bridge"]
     bridge --> raw
     raw --> relay["Scan relay<br/>Turns +∞ into a distance just past the mapping limit"]
-    raw --> other["Raw scan users<br/>such as RViz"]
+    raw --> nav2["Nav2<br/>Updates obstacle maps"]
+    raw --> rviz["RViz<br/>Displays the raw scan"]
     relay --> filtered(["/scan_relay"])
     filtered --> slam["SLAM Toolbox"]
     slam --> map(["/map"])
 ```
 
 The diagram uses the root namespace. With a namespace such as `/dragger`,
-the scan topics become `/dragger/scan` and `/dragger/scan_relay`. RViz and
-other raw scan users can keep listening to the original topic.
+the scan topics become `/dragger/scan` and `/dragger/scan_relay`. Nav2 can
+use the raw scan to mark obstacles and clear space in its costmaps, which
+help it plan paths and avoid obstacles. RViz can display the raw scan.
 
 #### Run and configure it
 
@@ -123,6 +129,25 @@ section's `scan_topic` as the relay input and sets its output to `scan_relay`.
 
 Dragger's outdoor launch passes its own shared YAML via `slam_params_file`.
 [Dragger launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.localizers.launch.py) · [Dragger SLAM parameters](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/config/slam_toolbox_params.yaml)
+
+#### Verify the scan path
+
+Point the lidar toward open space. Run the two echo commands in separate
+terminals and compare scans with the same `stamp`. Press Ctrl+C after you
+have a matching pair.
+
+```bash
+ros2 topic echo /scan --qos-reliability best_effort --field header.stamp --field ranges --full-length
+ros2 topic echo /scan_relay --qos-reliability best_effort --field header.stamp --field ranges --full-length
+```
+
+Find a positive `.inf` in the raw scan. At the same spot in the relay scan,
+expect a finite value about 0.01 m above `max_laser_range` if it fits within
+the lidar's range. With an 11.9 m mapping limit, look for about 11.91 m.
+
+Run `ros2 topic info /scan_relay --verbose` and look for `slam_toolbox` in
+the subscription list. If the robot uses a namespace, include it in all
+three topic names, for example `/dragger/scan_relay`.
 
 ### Cartographer startup and TF ownership
 
