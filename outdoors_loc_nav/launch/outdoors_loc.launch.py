@@ -1,7 +1,7 @@
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument, LogInfo
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PythonExpression, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.substitutions import FindPackageShare
 from pathlib import Path
 from launch.conditions import IfCondition
@@ -43,7 +43,7 @@ def generate_launch_description():
     configuration_basename = LaunchConfiguration('configuration_basename')
     navsat_transform_params_file = LaunchConfiguration('navsat_transform_params_file')
     ekf_navsat_params_file = LaunchConfiguration('ekf_navsat_params_file')
-    slam_launch_file = LaunchConfiguration('slam_launch_file')
+    slam_params_file = LaunchConfiguration('slam_params_file')
 
     return LaunchDescription([
 
@@ -95,11 +95,9 @@ def generate_launch_description():
         ),
 
         DeclareLaunchArgument(
-            'slam_launch_file',
-            default_value=PathJoinSubstitution([
-                FindPackageShare('slam_toolbox'), 'launch', 'online_async_launch.py'
-            ]),
-            description='Launch file used when localizer is slam_toolbox'
+            'slam_params_file',
+            default_value=str(Path(pkg) / 'params' / 'slam_toolbox_params.yaml'),
+            description='Shared YAML parameter file for SLAM Toolbox and the scan relay'
         ),
 
         LogInfo(msg=[
@@ -135,7 +133,7 @@ def generate_launch_description():
                 'namespace': namespace,
                 'use_sim_time': use_sim_time,
                 'map': '',
-                'slam_launch_file': slam_launch_file,
+                'slam_params_file': slam_params_file,
             }.items(),
             condition=IfCondition(PythonExpression(["'", localizer, "' == 'slam_toolbox'"]))
         ),

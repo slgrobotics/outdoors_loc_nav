@@ -25,6 +25,7 @@ setup(
     license='Apache-2.0',
     entry_points={
         'console_scripts': [
+            'slam_scan_relay = outdoors_loc_nav.slam_scan_relay:main',
             'orientation_service = outdoors_loc_nav.util.orientation_service:main',
             'initial_pose_serv = outdoors_loc_nav.util.initial_pose_serv:main',
         ],

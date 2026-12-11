@@ -41,7 +41,7 @@ or, include (see [Dragger's launch file](https://github.com/slgrobotics/articubo
         ['launch', 'outdoors_loc.launch.py'],
         {
             'use_sim_time': use_sim_time,
-            'namespace': namespace
+            'namespace': namespace,
             'localizer': 'map_server',   # 'slam_toolbox' or 'amcl' or 'cartographer' Default: 'map_server'
             'map': map_yaml_file,        # optional, for amcl or map_server (default - "empty" 600x600 map 0.25 m/cell)
             #'map': '/opt/ros/jazzy/share/nav2_bringup/maps/warehouse.yaml'
@@ -53,6 +53,28 @@ or, include (see [Dragger's launch file](https://github.com/slgrobotics/articubo
 - *Map Server* and *SLAM Toolbox* work fine.
 - *AMCL* and *Cartographer* may need work. If you know how to fix it, please submit a pull request.
 - Cartographer uses the modified Lyrical fork's native IMU heading initialization for fresh 2D maps. The robot can start at any heading when `imu/data` supplies a valid ENU compass orientation.
+
+### SLAM Toolbox and the scan relay
+
+With `localizer:=slam_toolbox`, `outdoors_loc_nav` starts its scan relay and
+SLAM Toolbox. The package uses [its shared YAML](outdoors_loc_nav/params/slam_toolbox_params.yaml)
+by default. Set `slam_params_file` to use a robot-specific YAML.
+
+```bash
+ros2 launch outdoors_loc_nav outdoors_loc.launch.py localizer:=slam_toolbox \
+  slam_params_file:=/path/to/slam_toolbox_params.yaml
+```
+
+In the shared YAML, `scan_relay.ros__parameters` sets the relay's
+`input_topic` and `output_topic`. The launcher points SLAM Toolbox's
+`scan_topic` at that output and derives the relay's `mapping_range_m` from
+`slam_toolbox.ros__parameters.max_laser_range`. Relative topic names resolve
+within the robot's namespace. The default topics are `scan` and `scan_relay`.
+For older YAML files with only a `slam_toolbox` section, the relay uses that
+section's `scan_topic` as its input and publishes to `scan_slam`.
+
+Dragger's outdoor launch passes its own shared YAML via `slam_params_file`.
+[Dragger launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.localizers.launch.py) · [Dragger SLAM parameters](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/config/slam_toolbox_params.yaml)
 
 ### Cartographer startup and TF ownership
 
