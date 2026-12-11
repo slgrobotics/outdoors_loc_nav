@@ -16,15 +16,20 @@ That’s the typical setup for indoor navigation. This package, except when usin
 
 -------------------------
 
-### Contents
+**Contents:**
 
 - [How to use](#how-to-use)
+- [SLAM Toolbox and the scan relay](#slam-toolbox-and-the-scan-relay)
+- [Cartographer startup and TF ownership](#cartographer-startup-and-tf-ownership)
 - [ROS 2 Lyrical and namespaces](#ros-2-lyrical-and-namespaces)
 - [Nodes and Topics](#nodes-and-topics)
 - [Testing](#testing)
 - [On a real robot](#on-a-real-robot)
 - [Why Use the Map Server?](#why-use-the-map-server)
+- [Conservative GPS weighting on Dragger](#conservative-gps-weighting-on-dragger)
 - [Useful links](#useful-links)
+
+-------------
 
 ### How to use
 
