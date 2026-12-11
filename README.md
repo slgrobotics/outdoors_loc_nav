@@ -39,19 +39,31 @@ Run:
 ```
   ros2 launch outdoors_loc_nav outdoors_loc.launch.py
 ```
-or, include (see [Dragger's launch file](https://github.com/slgrobotics/articubot_one/blob/dev/robots/dragger/launch/dragger.localizers.launch.py), for example):
+or, include (see [Dragger's launch file](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.localizers.launch.py), for example):
 ```
-    outdoors_loc_nav = include_launch(
+    # -----------------------------------------------------------------------------------
+    # Outdoors only
+    #  - localization with GPS + LIDAR (SLAM Toolbox)
+    outdoor_localizers = include_launch(
         "outdoors_loc_nav",
         ['launch', 'outdoors_loc.launch.py'],
         {
             'use_sim_time': use_sim_time,
             'namespace': namespace,
-            'localizer': 'map_server',   # 'slam_toolbox' or 'amcl' or 'cartographer' Default: 'map_server'
-            'map': map_yaml_file,        # optional, for amcl or map_server (default - "empty" 600x600 map 0.25 m/cell)
-            #'map': '/opt/ros/jazzy/share/nav2_bringup/maps/warehouse.yaml'
+            'localizer': localizer_type,
+            'robot_model': robot_model,
+            'navsat_transform_params_file': navsat_transform_params_file,
+            'ekf_navsat_params_file': ekf_navsat_params_file,
+            'slam_params_file': PathJoinSubstitution([
+                FindPackageShare(package_name), 'robots', robot_model, 'config',
+                'slam_toolbox_params.yaml'
+            ]),
+            'cartographer_config_dir': cartographer_config_dir,
+            'configuration_basename': configuration_basename,
+            'map': map_file,
         }
     )
+
 ```
 
 **Note:**
@@ -79,7 +91,7 @@ miss open ground it could reach.
 
 #### How the relay helps
 
-The scan relay reads the raw scan and publishes a separate scan for SLAM
+The [scan relay](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/slam_scan_relay.py) reads the raw scan and publishes a separate scan for SLAM
 Toolbox. For each positive `.inf` reading, it uses a distance **1 cm beyond
 SLAM Toolbox's mapping limit**. If `max_laser_range` is 11.9 m, the relay
 sends about 11.91 m. SLAM Toolbox can trace free space along that beam up to
