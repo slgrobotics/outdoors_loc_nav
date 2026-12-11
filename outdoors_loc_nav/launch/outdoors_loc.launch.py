@@ -1,7 +1,7 @@
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument, LogInfo
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PythonExpression
+from launch.substitutions import LaunchConfiguration, PythonExpression, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 from pathlib import Path
 from launch.conditions import IfCondition
@@ -43,6 +43,7 @@ def generate_launch_description():
     configuration_basename = LaunchConfiguration('configuration_basename')
     navsat_transform_params_file = LaunchConfiguration('navsat_transform_params_file')
     ekf_navsat_params_file = LaunchConfiguration('ekf_navsat_params_file')
+    slam_launch_file = LaunchConfiguration('slam_launch_file')
 
     return LaunchDescription([
 
@@ -93,6 +94,14 @@ def generate_launch_description():
             description='YAML parameter file for the global EKF'
         ),
 
+        DeclareLaunchArgument(
+            'slam_launch_file',
+            default_value=PathJoinSubstitution([
+                FindPackageShare('slam_toolbox'), 'launch', 'online_async_launch.py'
+            ]),
+            description='Launch file used when localizer is slam_toolbox'
+        ),
+
         LogInfo(msg=[
             '============ starting OUTDOOR_LOC_NAV  namespace="', namespace,
             '"  use_sim_time=', use_sim_time,
@@ -126,6 +135,7 @@ def generate_launch_description():
                 'namespace': namespace,
                 'use_sim_time': use_sim_time,
                 'map': '',
+                'slam_launch_file': slam_launch_file,
             }.items(),
             condition=IfCondition(PythonExpression(["'", localizer, "' == 'slam_toolbox'"]))
         ),
