@@ -4,7 +4,7 @@ Run from a sourced ROS workspace with a LaserScan publisher on /scan.
 
     ros2 run outdoors_loc_nav slam_scan_relay --ros-args -p mapping_range_m:=11.9
 
-The node publishes on /scan_slam. Positive infinity becomes a finite reading
+The node publishes on /scan_relay. Positive infinity becomes a finite reading
 just beyond the mapping range when the scan's advertised limits allow it.
 The node publishes exclusively on its output topic.
 """
@@ -24,9 +24,9 @@ class SlamScanRelay(Node):
     def __init__(self):
         super().__init__('slam_scan_relay')
         self.declare_parameter(
-            'input_topic', '/scan', ParameterDescriptor(read_only=True))
+            'input_topic', 'scan', ParameterDescriptor(read_only=True))
         self.declare_parameter(
-            'output_topic', 'scan_slam', ParameterDescriptor(read_only=True))
+            'output_topic', 'scan_relay', ParameterDescriptor(read_only=True))
         self.declare_parameter(
             'mapping_range_m', 11.9, ParameterDescriptor(read_only=True))
         input_topic = self.resolve_topic_name(self.get_parameter('input_topic').value)

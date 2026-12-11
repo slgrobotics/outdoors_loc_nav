@@ -36,7 +36,7 @@ def _launch_slam(context):
     # Older robot YAMLs specify the raw scan topic in the SLAM Toolbox section.
     relay = sections.get('scan_relay', {
         'input_topic': slam.get('scan_topic', 'scan'),
-        'output_topic': 'scan_slam',
+        'output_topic': 'scan_relay',
     })
     relay['mapping_range_m'] = float(slam['max_laser_range'])
     slam['scan_topic'] = relay['output_topic']

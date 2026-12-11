@@ -56,22 +56,70 @@ or, include (see [Dragger's launch file](https://github.com/slgrobotics/articubo
 
 ### SLAM Toolbox and the scan relay
 
-With `localizer:=slam_toolbox`, `outdoors_loc_nav` starts its scan relay and
-SLAM Toolbox. The package uses [its shared YAML](outdoors_loc_nav/params/slam_toolbox_params.yaml)
-by default. Set `slam_params_file` to use a robot-specific YAML.
+#### Why open areas can look unknown
+
+A lidar sends out beams and measures how far they travel before they hit
+something. In an open yard, many beams may reach the end of the lidar's range
+without a hit. A driver can report those readings as positive infinity
+(`.inf`), which means the lidar got no return from that beam.
+
+SLAM Toolbox skips those infinite readings when it builds the map. The cells
+along those beams can stay unknown even where the scan could help mark free
+space. A robot that explores by looking for the edge of known space can then
+miss open ground it could reach.
+
+#### How the relay helps
+
+The scan relay reads the raw scan and publishes a separate scan for SLAM
+Toolbox. For each positive `.inf` reading, it uses a distance **1 cm beyond
+SLAM Toolbox's mapping limit**. If `max_laser_range` is 11.9 m, the relay
+sends about 11.91 m. SLAM Toolbox can trace free space along that beam up to
+11.9 m. The added centimeter keeps the endpoint outside the mapping limit,
+so it does not become an obstacle in the map.
+
+The relay keeps real distance readings and changes only positive infinity.
+If the mapping limit and the new distance do not both fit inside the range
+reported by the lidar, the relay logs a warning and passes the scan through.
+That is why `max_laser_range + 0.01` must be below the lidar's reported
+`range_max`.
+
+```mermaid
+flowchart LR
+    hardware["Hardware lidar driver"] --> raw(["/scan"])
+    gazebo["Gazebo lidar"] -->|gz_scan| bridge["ROS–Gazebo bridge"]
+    bridge --> raw
+    raw --> relay["Scan relay<br/>Turns +∞ into a distance just past the mapping limit"]
+    raw --> other["Raw scan users<br/>such as RViz"]
+    relay --> filtered(["/scan_relay"])
+    filtered --> slam["SLAM Toolbox"]
+    slam --> map(["/map"])
+```
+
+The diagram uses the root namespace. With a namespace such as `/dragger`,
+the scan topics become `/dragger/scan` and `/dragger/scan_relay`. RViz and
+other raw scan users can keep listening to the original topic.
+
+#### Run and configure it
+
+With `localizer:=slam_toolbox`, `outdoors_loc_nav` starts the relay and
+SLAM Toolbox. Both use the [package's shared YAML](outdoors_loc_nav/params/slam_toolbox_params.yaml)
+by default. To use your robot's YAML, pass it as `slam_params_file`.
 
 ```bash
 ros2 launch outdoors_loc_nav outdoors_loc.launch.py localizer:=slam_toolbox \
   slam_params_file:=/path/to/slam_toolbox_params.yaml
 ```
 
-In the shared YAML, `scan_relay.ros__parameters` sets the relay's
-`input_topic` and `output_topic`. The launcher points SLAM Toolbox's
-`scan_topic` at that output and derives the relay's `mapping_range_m` from
-`slam_toolbox.ros__parameters.max_laser_range`. Relative topic names resolve
-within the robot's namespace. The default topics are `scan` and `scan_relay`.
-For older YAML files with only a `slam_toolbox` section, the relay uses that
-section's `scan_topic` as its input and publishes to `scan_slam`.
+The YAML has a section for each node.
+
+- `scan_relay.ros__parameters` sets the relay's `input_topic` and
+  `output_topic`. The default names are `scan` and `scan_relay`.
+- `slam_toolbox.ros__parameters` sets `max_laser_range`. The launcher uses
+  that value for the relay's `mapping_range_m` and sets SLAM Toolbox's
+  `scan_topic` to the relay output. There is one mapping range to tune.
+
+If your YAML has only a `slam_toolbox` section, the launcher uses that
+section's `scan_topic` as the relay input and sets its output to `scan_relay`.
 
 Dragger's outdoor launch passes its own shared YAML via `slam_params_file`.
 [Dragger launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.localizers.launch.py) · [Dragger SLAM parameters](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/config/slam_toolbox_params.yaml)
